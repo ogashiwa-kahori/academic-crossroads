@@ -1,56 +1,77 @@
 import streamlit as st
 from openai import OpenAI
 
-# Show title and description.
-st.title("💬 Chatbot")
-st.write(
-    "This is a simple chatbot that uses OpenAI's GPT-3.5 model to generate responses. "
-    "To use this app, you need to provide an OpenAI API key, which you can get [here](https://platform.openai.com/account/api-keys). "
-    "You can also learn how to build this app step by step by [following our tutorial](https://docs.streamlit.io/develop/tutorials/llms/build-conversational-apps)."
-)
+# アプリのタイトルと説明
+st.title("🔬 学問の交差点")
+st.subheader("2つの学問が出会うと、どんな研究が生まれる？")
+st.write("異なる学問分野を組み合わせて、卒業研究のヒントを見つけてみましょう。")
 
-# Ask user for their OpenAI API key via `st.text_input`.
-# Alternatively, you can store the API key in `./.streamlit/secrets.toml` and access it
-# via `st.secrets`, see https://docs.streamlit.io/develop/concepts/connections/secrets-management
-openai_api_key = st.text_input("OpenAI API Key", type="password")
-if not openai_api_key:
-    st.info("Please add your OpenAI API key to continue.", icon="🗝️")
-else:
+# APIキーの取得
+openai_api_key = st.secrets["OPENAI_API_KEY"]
 
-    # Create an OpenAI client.
-    client = OpenAI(api_key=openai_api_key)
+# OpenAIクライアントの作成
+client = OpenAI(api_key=openai_api_key)
 
-    # Create a session state variable to store the chat messages. This ensures that the
-    # messages persist across reruns.
-    if "messages" not in st.session_state:
-        st.session_state.messages = []
+# 学問分野のリスト
+fields = [
+    "文学",
+    "情報学",
+    "言語学",
+    "心理学",
+    "社会学",
+    "文化人類学",
+    "歴史学",
+    "教育学",
+    "経済学",
+    "観光学",
+    "メディア研究",
+    "データサイエンス"
+]
 
-    # Display the existing chat messages via `st.chat_message`.
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+# 学問分野の選択
+field_a = st.selectbox("学問分野 A", fields, index=0)
+field_b = st.selectbox("学問分野 B", fields, index=1)
 
-    # Create a chat input field to allow the user to enter a message. This will display
-    # automatically at the bottom of the page.
-    if prompt := st.chat_input("What is up?"):
+# 選択した学問分野の表示
+st.subheader(f"{field_a} × {field_b}")
 
-        # Store and display the current prompt.
-        st.session_state.messages.append({"role": "user", "content": prompt})
-        with st.chat_message("user"):
-            st.markdown(prompt)
+# 実行ボタン
+if st.button("研究の可能性を探る"):
 
-        # Generate a response using the OpenAI API.
+    if field_a == field_b:
+        st.warning("異なる2つの学問分野を選択してください。")
+
+    else:
+        # 生成AIへの指示
+        prompt = f"""
+        「{field_a}」と「{field_b}」を組み合わせた
+        学際的な卒業研究のテーマを3つ提案してください。
+
+        それぞれについて、以下の項目を示してください。
+
+        1. 研究テーマ
+        2. 研究の背景
+        3. 研究の問い
+        4. 研究方法
+        5. 必要なデータや資料
+
+        大学の学部生が卒業研究として取り組める、
+        具体的かつ実現可能な内容にしてください。
+        2つの学問分野がどのように関係するのかも
+        わかりやすく説明してください。
+        """
+
+        # OpenAI APIの呼び出し
         stream = client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-5.4-mini",
             messages=[
-                {"role": m["role"], "content": m["content"]}
-                for m in st.session_state.messages
+                {"role": "user", "content": prompt}
             ],
             stream=True,
         )
 
-        # Stream the response to the chat using `st.write_stream`, then store it in 
-        # session state.
-        with st.chat_message("assistant"):
-            response = st.write_stream(stream)
-        st.session_state.messages.append({"role": "assistant", "content": response})
+        # 生成結果の表示
+        st.write_stream(stream)
+
+# 注意事項
+st.caption("※生成AIによる研究テーマの提案です。研究の新規性や実現可能性については、文献調査などを通じて確認してください。")
